@@ -1,0 +1,360 @@
+-- Delta Style Executor UI (Draggable Floating Button, Tabs, Clear, Sizing & Glow)
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+
+-- ลบ UI เก่าทิ้งเพื่อป้องกันการซ้ำซ้อน
+if CoreGui:FindFirstChild("DeltaExecutorUI") then
+    CoreGui.DeltaExecutorUI:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "DeltaExecutorUI"
+ScreenGui.Parent = CoreGui
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- [ปุ่มเปิด-ปิด UI ลอยบนหน้าจอ (สามารถลากได้ + กดเปิด/ปิดได้)]
+local OpenBtn = Instance.new("TextButton")
+OpenBtn.Parent = ScreenGui
+OpenBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+OpenBtn.Position = UDim2.new(0, 20, 0.5, -25)
+OpenBtn.Size = UDim2.new(0, 50, 0, 50)
+OpenBtn.Font = Enum.Font.GothamBold
+OpenBtn.Text = "Δ"
+OpenBtn.TextColor3 = Color3.fromRGB(167, 139, 250)
+OpenBtn.TextSize = 22
+OpenBtn.AutoButtonColor = false
+Instance.new("UICorner", OpenBtn).CornerRadius = UDim.new(0, 12)
+
+local OpenStroke = Instance.new("UIStroke", OpenBtn)
+OpenStroke.Color = Color3.fromRGB(167, 139, 250)
+OpenStroke.Thickness = 1.5
+
+-- ระบบลากปุ่มเปิด-ปิดลอย
+local btnDragging = false
+local btnDragStart, btnStartPos
+local totalDelta = 0
+
+OpenBtn.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        btnDragging = true
+        btnDragStart = input.Position
+        btnStartPos = OpenBtn.Position
+        totalDelta = 0
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if btnDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - btnDragStart
+        totalDelta = delta.Magnitude
+        OpenBtn.Position = UDim2.new(btnStartPos.X.Scale, btnStartPos.X.Offset + delta.X, btnStartPos.Y.Scale, btnStartPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- [หน้าต่างหลัก (Main Frame)]
+local MainFrame = Instance.new("Frame")
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+MainFrame.Position = UDim2.new(0.5, -210, 0.5, -145)
+MainFrame.Size = UDim2.new(0, 420, 0, 290)
+MainFrame.ClipsDescendants = true
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
+
+-- [แสงเรืองแสงรอบ UI (Glow Effect)]
+local GlowStroke = Instance.new("UIStroke", MainFrame)
+GlowStroke.Color = Color3.fromRGB(139, 92, 246)
+GlowStroke.Thickness = 2.5
+GlowStroke.Transparency = 0.2
+
+-- ระบบคลิกเปิด-ปิดหน้าต่าง (ทำงานเฉพาะตอนไม่ได้ลากปุ่ม)
+OpenBtn.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        if btnDragging then
+            btnDragging = false
+            if totalDelta < 6 then -- ถ้าขยับน้อยกว่า 6 พิกเซล ให้ถือว่าเป็นการกดคลิก
+                MainFrame.Visible = not MainFrame.Visible
+            end
+        end
+    end
+end)
+
+-- [ระบบลากหน้าต่างหลัก (เปิด-ปิดการลากได้จาก Settings)]
+local canDrag = true
+local dragging, dragStart, startPos
+MainFrame.InputBegan:Connect(function(input)
+    if not canDrag then return end
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and canDrag and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- หัวข้อ UI
+local Title = Instance.new("TextLabel", MainFrame)
+Title.BackgroundTransparency = 1
+Title.Position = UDim2.new(0, 15, 0, 10)
+Title.Size = UDim2.new(0, 120, 0, 30)
+Title.Font = Enum.Font.GothamBold
+Title.Text = "DELTA X"
+Title.TextColor3 = Color3.fromRGB(167, 139, 250)
+Title.TextSize = 16
+Title.TextXAlignment = Enum.TextXAlignment.Left
+
+-- ปุ่มปิด (X) มุมขวาบน
+local CloseBtn = Instance.new("TextButton", MainFrame)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(239, 68, 68)
+CloseBtn.Position = UDim2.new(1, -35, 0, 10)
+CloseBtn.Size = UDim2.new(0, 25, 0, 25)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 12
+Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 6)
+
+CloseBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = false
+end)
+
+-- [ระบบแท็บ: Tab 1 (Executor) และ Tab 2 (Settings)]
+local TabExecutorBtn = Instance.new("TextButton", MainFrame)
+TabExecutorBtn.BackgroundColor3 = Color3.fromRGB(124, 58, 237)
+TabExecutorBtn.Position = UDim2.new(0, 110, 0, 10)
+TabExecutorBtn.Size = UDim2.new(0, 75, 0, 28)
+TabExecutorBtn.Font = Enum.Font.GothamBold
+TabExecutorBtn.Text = "Executor"
+TabExecutorBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+TabExecutorBtn.TextSize = 11
+Instance.new("UICorner", TabExecutorBtn).CornerRadius = UDim.new(0, 6)
+
+local TabSettingsBtn = Instance.new("TextButton", MainFrame)
+TabSettingsBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+TabSettingsBtn.Position = UDim2.new(0, 190, 0, 10)
+TabSettingsBtn.Size = UDim2.new(0, 75, 0, 28)
+TabSettingsBtn.Font = Enum.Font.GothamBold
+TabSettingsBtn.Text = "Settings"
+TabSettingsBtn.TextColor3 = Color3.fromRGB(150, 150, 160)
+TabSettingsBtn.TextSize = 11
+Instance.new("UICorner", TabSettingsBtn).CornerRadius = UDim.new(0, 6)
+
+local ExecutorContainer = Instance.new("Frame", MainFrame)
+ExecutorContainer.BackgroundTransparency = 1
+ExecutorContainer.Position = UDim2.new(0, 0, 0, 48)
+ExecutorContainer.Size = UDim2.new(1, 0, 1, -48)
+ExecutorContainer.Visible = true
+
+local SettingsContainer = Instance.new("Frame", MainFrame)
+SettingsContainer.BackgroundTransparency = 1
+SettingsContainer.Position = UDim2.new(0, 0, 0, 48)
+SettingsContainer.Size = UDim2.new(1, 0, 1, -48)
+SettingsContainer.Visible = false
+
+TabExecutorBtn.MouseButton1Click:Connect(function()
+    ExecutorContainer.Visible = true
+    SettingsContainer.Visible = false
+    TabExecutorBtn.BackgroundColor3 = Color3.fromRGB(124, 58, 237)
+    TabExecutorBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    TabSettingsBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+    TabSettingsBtn.TextColor3 = Color3.fromRGB(150, 150, 160)
+end)
+
+TabSettingsBtn.MouseButton1Click:Connect(function()
+    ExecutorContainer.Visible = false
+    SettingsContainer.Visible = true
+    TabSettingsBtn.BackgroundColor3 = Color3.fromRGB(124, 58, 237)
+    TabSettingsBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    TabExecutorBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+    TabExecutorBtn.TextColor3 = Color3.fromRGB(150, 150, 160)
+end)
+
+-- --- [TAB 1: EXECUTOR] ---
+local TextBox = Instance.new("TextBox", ExecutorContainer)
+TextBox.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+TextBox.Position = UDim2.new(0, 15, 0, 5)
+TextBox.Size = UDim2.new(1, -30, 0, 155)
+TextBox.ClearTextOnFocus = false
+TextBox.Font = Enum.Font.Code
+TextBox.MultiLine = true
+TextBox.TextWrapped = true
+TextBox.PlaceholderText = "-- พิมพ์สคริปต์ Lua ที่นี่..."
+TextBox.Text = "print('Delta UI Ready!')"
+TextBox.TextColor3 = Color3.fromRGB(74, 222, 128)
+TextBox.TextSize = 13
+TextBox.TextXAlignment = Enum.TextXAlignment.Left
+TextBox.TextYAlignment = Enum.TextYAlignment.Top
+Instance.new("UICorner", TextBox).CornerRadius = UDim.new(0, 6)
+
+local ExecBtn = Instance.new("TextButton", ExecutorContainer)
+ExecBtn.BackgroundColor3 = Color3.fromRGB(124, 58, 237)
+ExecBtn.Position = UDim2.new(0, 15, 0, 170)
+ExecBtn.Size = UDim2.new(0, 130, 0, 35)
+ExecBtn.Font = Enum.Font.GothamBold
+ExecBtn.Text = "EXECUTE"
+ExecBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ExecBtn.TextSize = 13
+Instance.new("UICorner", ExecBtn).CornerRadius = UDim.new(0, 6)
+
+ExecBtn.MouseButton1Click:Connect(function()
+    local success, err = pcall(function()
+        local func = loadstring(TextBox.Text)
+        if func then func() end
+    end)
+    if not success then
+        warn("Execution Error: " .. tostring(err))
+    end
+end)
+
+-- ปุ่มลบข้อความทั้งหมด (Clear)
+local ClearBtn = Instance.new("TextButton", ExecutorContainer)
+ClearBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+ClearBtn.Position = UDim2.new(0, 155, 0, 170)
+ClearBtn.Size = UDim2.new(0, 75, 0, 35)
+ClearBtn.Font = Enum.Font.GothamBold
+ClearBtn.Text = "CLEAR"
+ClearBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ClearBtn.TextSize = 13
+Instance.new("UICorner", ClearBtn).CornerRadius = UDim.new(0, 6)
+
+ClearBtn.MouseButton1Click:Connect(function()
+    TextBox.Text = ""
+end)
+
+-- ปุ่ม Toggle A (Auto-Execute)
+local ToggleBg = Instance.new("TextButton", ExecutorContainer)
+ToggleBg.BackgroundColor3 = Color3.fromRGB(26, 26, 26)
+ToggleBg.Position = UDim2.new(0, 240, 0, 170)
+ToggleBg.Size = UDim2.new(0, 105, 0, 35)
+ToggleBg.AutoButtonColor = false
+ToggleBg.Text = ""
+Instance.new("UICorner", ToggleBg).CornerRadius = UDim.new(0, 6)
+
+local Knob = Instance.new("TextLabel", ToggleBg)
+Knob.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Knob.Position = UDim2.new(0, 3, 0.5, -14)
+Knob.Size = UDim2.new(0, 28, 0, 28)
+Knob.Font = Enum.Font.GothamBold
+Knob.Text = "A"
+Knob.TextColor3 = Color3.fromRGB(255, 255, 255)
+Knob.TextSize = 13
+Instance.new("UICorner", Knob).CornerRadius = UDim.new(0, 4)
+
+local toggled = false
+ToggleBg.MouseButton1Click:Connect(function()
+    toggled = not toggled
+    if toggled then
+        ToggleBg.BackgroundColor3 = Color3.fromRGB(124, 58, 237)
+        Knob:TweenPosition(UDim2.new(1, -31, 0.5, -14), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.2, true)
+        Knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        Knob.TextColor3 = Color3.fromRGB(0, 0, 0)
+    else
+        ToggleBg.BackgroundColor3 = Color3.fromRGB(26, 26, 26)
+        Knob:TweenPosition(UDim2.new(0, 3, 0.5, -14), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.2, true)
+        Knob.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        Knob.TextColor3 = Color3.fromRGB(255, 255, 255)
+    end
+end)
+
+-- --- [TAB 2: SETTINGS] ---
+local DragLabel = Instance.new("TextLabel", SettingsContainer)
+DragLabel.BackgroundTransparency = 1
+DragLabel.Position = UDim2.new(0, 15, 0, 15)
+DragLabel.Size = UDim2.new(0, 220, 0, 30)
+DragLabel.Font = Enum.Font.GothamMedium
+DragLabel.Text = "Allow Dragging (เปิด/ปิดการลากหน้าต่าง)"
+DragLabel.TextColor3 = Color3.fromRGB(200, 200, 210)
+DragLabel.TextSize = 13
+DragLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local DragToggle = Instance.new("TextButton", SettingsContainer)
+DragToggle.BackgroundColor3 = Color3.fromRGB(124, 58, 237)
+DragToggle.Position = UDim2.new(1, -115, 0, 15)
+DragToggle.Size = UDim2.new(0, 100, 0, 30)
+DragToggle.Font = Enum.Font.GothamBold
+DragToggle.Text = "ON"
+DragToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+DragToggle.TextSize = 12
+Instance.new("UICorner", DragToggle).CornerRadius = UDim.new(0, 6)
+
+DragToggle.MouseButton1Click:Connect(function()
+    canDrag = not canDrag
+    if canDrag then
+        DragToggle.BackgroundColor3 = Color3.fromRGB(124, 58, 237)
+        DragToggle.Text = "ON"
+    else
+        DragToggle.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+        DragToggle.Text = "OFF"
+    end
+end)
+
+local SizeLabel = Instance.new("TextLabel", SettingsContainer)
+SizeLabel.BackgroundTransparency = 1
+SizeLabel.Position = UDim2.new(0, 15, 0, 65)
+SizeLabel.Size = UDim2.new(0, 220, 0, 30)
+SizeLabel.Font = Enum.Font.GothamMedium
+SizeLabel.Text = "UI Size (ปรับขนาดหน้าต่าง)"
+SizeLabel.TextColor3 = Color3.fromRGB(200, 200, 210)
+SizeLabel.TextSize = 13
+SizeLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local SizeSmall = Instance.new("TextButton", SettingsContainer)
+SizeSmall.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+SizeSmall.Position = UDim2.new(1, -215, 0, 65)
+SizeSmall.Size = UDim2.new(0, 30, 0, 30)
+SizeSmall.Font = Enum.Font.GothamBold
+SizeSmall.Text = "S"
+SizeSmall.TextColor3 = Color3.fromRGB(255, 255, 255)
+SizeSmall.TextSize = 12
+Instance.new("UICorner", SizeSmall).CornerRadius = UDim.new(0, 6)
+
+local SizeNormal = Instance.new("TextButton", SettingsContainer)
+SizeNormal.BackgroundColor3 = Color3.fromRGB(124, 58, 237)
+SizeNormal.Position = UDim2.new(1, -175, 0, 65)
+SizeNormal.Size = UDim2.new(0, 30, 0, 30)
+SizeNormal.Font = Enum.Font.GothamBold
+SizeNormal.Text = "M"
+SizeNormal.TextColor3 = Color3.fromRGB(255, 255, 255)
+SizeNormal.TextSize = 12
+Instance.new("UICorner", SizeNormal).CornerRadius = UDim.new(0, 6)
+
+local SizeLarge = Instance.new("TextButton", SettingsContainer)
+SizeLarge.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+SizeLarge.Position = UDim2.new(1, -135, 0, 65)
+SizeLarge.Size = UDim2.new(0, 30, 0, 30)
+SizeLarge.Font = Enum.Font.GothamBold
+SizeLarge.Text = "L"
+SizeLarge.TextColor3 = Color3.fromRGB(255, 255, 255)
+SizeLarge.TextSize = 12
+Instance.new("UICorner", SizeLarge).CornerRadius = UDim.new(0, 6)
+
+local function updateSize(sizeType)
+    SizeSmall.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+    SizeNormal.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+    SizeLarge.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+
+    if sizeType == "S" then
+        SizeSmall.BackgroundColor3 = Color3.fromRGB(124, 58, 237)
+        MainFrame.Size = UDim2.new(0, 360, 0, 240)
+    elseif sizeType == "M" then
+        SizeNormal.BackgroundColor3 = Color3.fromRGB(124, 58, 237)
+        MainFrame.Size = UDim2.new(0, 420, 0, 290)
+    elseif sizeType == "L" then
+        SizeLarge.BackgroundColor3 = Color3.fromRGB(124, 58, 237)
+        MainFrame.Size = UDim2.new(0, 500, 0, 340)
+    end
+end
+
+SizeSmall.MouseButton1Click:Connect(function() updateSize("S") end)
+SizeNormal.MouseButton1Click:Connect(function() updateSize("M") end)
+SizeLarge.MouseButton1Click:Connect(function() updateSize("L") end)
